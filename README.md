@@ -85,8 +85,12 @@ After authorization, import the GitHub repository in SonarQube Cloud,
 confirm main as the primary branch and select CI analysis. Disable automatic
 analysis under Administration > Analysis Method. In GitHub Settings >
 Secrets and variables > Actions, configure repository variables
-SONAR_ORGANIZATION and SONAR_PROJECT_KEY using the exact imported keys,
-and the Actions secret SONAR_TOKEN with analysis permission. The default
+SONAR_ORGANIZATION and SONAR_PROJECT_KEY using the exact imported keys.
+Enable secretless analysis for GitHub Actions in the SonarQube organization
+under Administration > Organization settings > Analysis. Only the main
+scan job can request an OIDC identity. It downloads the verified run's LCOV
+artifact and obtains a short-lived project token. No stored Sonar token is
+required. The default
 configuration targets the EU region. For US or AU, set sonar.region to
 us or au in sonar-project.properties before use. Check that the dashboard
 shows the expected commit, indexed .mjs files, imported coverage and

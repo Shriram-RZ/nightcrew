@@ -24,8 +24,34 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
       - run: npm run coverage
-      - name: Validate Cloud identifiers
+      - name: Save coverage for main analysis
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightcrew-lcov
+          path: coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 1
+
+  sonar:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightcrew-lcov
+          path: coverage
+      - name: Validate Cloud identifiers
+        shell: pwsh
         env:
           ORG: ${{ vars.SONAR_ORGANIZATION }}
           PROJECT: ${{ vars.SONAR_PROJECT_KEY }}
@@ -33,11 +59,10 @@ jobs:
           if ($env:ORG -notmatch '^[A-Za-z0-9_.-]+$' -or $env:PROJECT -notmatch '^[A-Za-z0-9_.:-]+$') {
             throw 'Set SONAR_ORGANIZATION and SONAR_PROJECT_KEY to the imported Cloud project identifiers.'
           }
+      - name: Obtain a short-lived project token through GitHub OIDC
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
       - name: Analyze main and wait for the SonarQube Cloud gate
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
           args: >-
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
